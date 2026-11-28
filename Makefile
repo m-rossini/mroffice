@@ -1,10 +1,4 @@
-# mroffice Makefile - thin entry point
-
--include make/runtime.mk
--include make/nextcloud.mk
--include make/paperless.mk
--include make/integration.mk
--include make/ops.mk
+# mroffice Makefile - thin entry point (all logic lives in scripts/)
 
 .DEFAULT_GOAL := help
 

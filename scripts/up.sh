@@ -47,6 +47,9 @@ if [ "$STACK" = "nextcloud" ] || [ "$STACK" = "all" ]; then
     fi
     
     if [ -f "compose/nextcloud-aio.yml" ]; then
+        # AIO hard-requires the literal volume name 'nextcloud_aio_mastercontainer'
+        # (compose would prefix it). Create is idempotent — no-op if it exists.
+        rt volume create nextcloud_aio_mastercontainer >/dev/null
         echo "Starting Nextcloud AIO mastercontainer..."
         compose -f compose/nextcloud-aio.yml up -d 2>&1 | tail -20
         echo ""
