@@ -9,10 +9,12 @@ services:
     restart: unless-stopped
     ports:
       - ${AIO_PORT:-8080}:8080
-      - ${APACHE_PORT:-443}:443
+      # AIO apache moved off host 443: the Caddy TLS proxy owns 80/443 and
+      # forwards to it. Reachable directly (self-signed) at :11000 on LAN.
+      - ${APACHE_PORT:-11000}:443
     environment:
       - AIO_COMMUNITY_CONTAINERS=${AIO_COMMUNITY_CONTAINERS:-}
-      - APACHE_PORT=${APACHE_PORT:-443}
+      - APACHE_PORT=${APACHE_PORT:-11000}
       - APACHE_IP_BINDING=${APACHE_IP_BINDING:-0.0.0.0}
       # Host path for Nextcloud data. The daemon bind-mounts it into the
       # AIO-managed containers; it must NOT be mounted into the
@@ -24,6 +26,22 @@ services:
       - nextcloud_aio_mastercontainer:/mnt/docker-aio-config
       # For Podman, may need to adjust socket path
       - ${DOCKER_SOCKET_PATH:-/run/docker.sock}:/var/run/docker.sock:ro
+
+  tls-proxy:
+    # Public entrypoint: automatic Let's Encrypt for $NEXTCLOUD_FQDN,
+    # reverse-proxies to the AIO apache. Host network so 127.0.0.1 reaches
+    # the apache port; certs persist under DATA_ROOT/tls-proxy (LE rate
+    # limits make losing them expensive). AIO interface (:8080) stays direct.
+    image: ${CADDY_IMAGE:-docker.io/library/caddy:2}
+    container_name: mroffice-tls-proxy
+    restart: unless-stopped
+    network_mode: host
+    depends_on:
+      - nextcloud-aio-mastercontainer
+    volumes:
+      - ${DATA_ROOT:-/srv/mroffice}/tls-proxy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ${DATA_ROOT:-/srv/mroffice}/tls-proxy/data:/data
+      - ${DATA_ROOT:-/srv/mroffice}/tls-proxy/config:/config
 
 volumes:
   nextcloud_aio_mastercontainer:
