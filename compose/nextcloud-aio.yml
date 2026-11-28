@@ -14,15 +14,21 @@ services:
       - AIO_COMMUNITY_CONTAINERS=${AIO_COMMUNITY_CONTAINERS:-}
       - APACHE_PORT=${APACHE_PORT:-443}
       - APACHE_IP_BINDING=${APACHE_IP_BINDING:-0.0.0.0}
+      # Host path for Nextcloud data. The daemon bind-mounts it into the
+      # AIO-managed containers; it must NOT be mounted into the
+      # mastercontainer itself, and NEXTCLOUD_MOUNT must be left at AIO default
+      # ('/mnt/ncdata' is a reserved value and makes the mastercontainer exit).
       - NEXTCLOUD_DATADIR=${NEXTCLOUD_DATADIR:-/srv/mroffice/nextcloud/data}
-      - NEXTCLOUD_MOUNT=${NEXTCLOUD_MOUNT:-/mnt/ncdata}
       - SKIP_DOMAIN_VALIDATION=${SKIP_DOMAIN_VALIDATION:-false}
     volumes:
       - nextcloud_aio_mastercontainer:/mnt/docker-aio-config
-      - ${DATA_ROOT:-/srv/mroffice}/nextcloud/data:/mnt/ncdata
       # For Podman, may need to adjust socket path
       - ${DOCKER_SOCKET_PATH:-/run/docker.sock}:/var/run/docker.sock:ro
 
 volumes:
   nextcloud_aio_mastercontainer:
-    # Engine-managed per O7 exception - documented
+    # AIO requires this EXACT volume name (compose would otherwise prefix it
+    # with the project name and the mastercontainer boot-loops). Pre-created
+    # in scripts/up.sh; engine-managed per O7 exception - documented.
+    external: true
+    name: nextcloud_aio_mastercontainer
