@@ -50,12 +50,45 @@ if [ "$STACK" = "nextcloud" ] || [ "$STACK" = "all" ]; then
         # AIO hard-requires the literal volume name 'nextcloud_aio_mastercontainer'
         # (compose would prefix it). Create is idempotent — no-op if it exists.
         rt volume create nextcloud_aio_mastercontainer >/dev/null
-        echo "Starting Nextcloud AIO mastercontainer..."
+        # TLS proxy config (Caddy). Written every up so a changed NEXTCLOUD_FQDN
+        # takes effect; Caddy picks it up via `caddy reload` below.
+        _tls_dir="${DATA_ROOT:-/srv/mroffice}/tls-proxy"
+        mkdir -p "$_tls_dir/data" "$_tls_dir/config"
+        _tls_sum_before="$(sha256sum "$_tls_dir/Caddyfile" 2>/dev/null | cut -d' ' -f1)"
+        if [ -n "${NEXTCLOUD_FQDN:-}" ]; then
+            cat > "$_tls_dir/Caddyfile" <<EOF
+{
+	admin off
+}
+${NEXTCLOUD_FQDN} {
+	reverse_proxy https://127.0.0.1:${APACHE_PORT:-11000} {
+		transport http {
+			tls_insecure_skip_verify
+		}
+	}
+}
+EOF
+        else
+            printf '{\n\tadmin off\n}\n# NEXTCLOUD_FQDN unset — set it in .env and re-run make up for public https.\n' > "$_tls_dir/Caddyfile"
+        fi
+        unset _tls_dir
+        echo "Starting Nextcloud AIO mastercontainer + TLS proxy..."
         compose -f compose/nextcloud-aio.yml up -d 2>&1 | tail -20
+        # Caddy has no admin API (admin off): restart it only when its
+        # config actually changed so a new FQDN takes effect.
+        if [ "$(sha256sum "${DATA_ROOT:-/srv/mroffice}/tls-proxy/Caddyfile" | cut -d' ' -f1)" != "${_tls_sum_before:-}" ]; then
+            rt restart mroffice-tls-proxy >/dev/null 2>&1 || true
+        fi
+        unset _tls_sum_before
         echo ""
         echo "AIO Mastercontainer starting. Access at:"
-        echo "  https://localhost:${APACHE_PORT:-443} (after setup)"
-        echo "  Admin interface: http://localhost:${AIO_PORT:-8080}"
+        echo "  https://localhost:${APACHE_PORT:-11000} (after setup, self-signed on LAN)"
+        echo "  Admin interface: https://localhost:${AIO_PORT:-8080} (accept the self-signed cert)"
+        if [ -n "${NEXTCLOUD_FQDN:-}" ]; then
+            echo "  Public Nextcloud: https://${NEXTCLOUD_FQDN} (valid cert once DNS + ports 80/443 are live)"
+        else
+            echo "  Public Nextcloud: not configured (set NEXTCLOUD_FQDN in .env)"
+        fi
         echo ""
         echo "Complete AIO setup in browser, then configure Collabora through AIO interface."
     fi
