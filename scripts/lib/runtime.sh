@@ -1,8 +1,11 @@
 #!/usr/bin/env bash
 # Runtime abstraction for podman/docker
 
-RUNTIME=${RUNTIME:-podman}
-COMPOSE=${COMPOSE:-$RUNTIME compose}
+# Empty means "not chosen": ensure_runtime() auto-detects a working engine
+# (podman daemon first, then docker daemon). An explicit non-empty RUNTIME
+# (make arg, environment, .env) is always respected and only validated.
+RUNTIME=${RUNTIME:-}
+COMPOSE=${COMPOSE:-}
 
 detect_runtime() {
     if command -v podman >/dev/null 2>&1 && podman info >/dev/null 2>&1; then
@@ -19,7 +22,45 @@ detect_runtime() {
     fi
 }
 
+# Resolve RUNTIME/COMPOSE to something usable, or die with a clear message.
+# Explicit RUNTIME wins (never silently switch engines: containers live
+# per-engine, so switching would orphan or duplicate the stack).
+ensure_runtime() {
+    if [ -z "${RUNTIME:-}" ]; then
+        if [ -n "${COMPOSE:-}" ]; then
+            # Only COMPOSE given: engine is its first word.
+            RUNTIME="${COMPOSE%% *}"
+        else
+            detect_runtime || {
+                echo "ERROR: no working container engine (set RUNTIME=podman|docker explicitly, or start a daemon)" >&2
+                return 1
+            }
+        fi
+    fi
+    if ! command -v "$RUNTIME" >/dev/null 2>&1; then
+        echo "ERROR: RUNTIME=$RUNTIME explicitly configured but '$RUNTIME' binary not found" >&2
+        return 1
+    fi
+    if [ -z "${COMPOSE:-}" ]; then
+        COMPOSE="$RUNTIME compose"
+    fi
+    export RUNTIME COMPOSE
+}
+
+# Best effort at source time so $RUNTIME is meaningful to callers
+# (branching, echo). Never fatal here: scripts are sourced with `|| true`
+# and the real gate is ensure_runtime() inside rt()/compose().
+if [ -z "${RUNTIME:-}" ] && [ -z "${COMPOSE:-}" ]; then
+    detect_runtime >/dev/null 2>&1 || true
+elif [ -z "${COMPOSE:-}" ] && [ -n "${RUNTIME:-}" ]; then
+    COMPOSE="$RUNTIME compose"
+elif [ -z "${RUNTIME:-}" ] && [ -n "${COMPOSE:-}" ]; then
+    RUNTIME="${COMPOSE%% *}"
+fi
+export RUNTIME COMPOSE
+
 rt() {
+    ensure_runtime || return 1
     case "$1" in
         ps)
             $RUNTIME ps "$@"
@@ -37,6 +78,7 @@ rt() {
 }
 
 compose_cmd() {
+    ensure_runtime || return 1
     $COMPOSE "$@"
 }
 
@@ -69,10 +111,11 @@ restore_env() {
 # line, so an explicit env var is the reliable channel on all engine versions.
 COMPOSE_PROJECT_NAME=${COMPOSE_PROJECT_NAME:-mroffice}
 compose() {
+    ensure_runtime || return 1
     # $COMPOSE is "podman compose" or "docker compose" (contains a space) — no quoting.
     # shellcheck disable=SC2086
     COMPOSE_PROJECT_NAME="$COMPOSE_PROJECT_NAME" COMPOSE_PROFILES="${COMPOSE_PROFILES:-}" $COMPOSE "$@"
 }
 
-export -f detect_runtime rt compose_cmd compose restore_env
+export -f detect_runtime ensure_runtime rt compose_cmd compose restore_env
 export RUNTIME COMPOSE COMPOSE_PROJECT_NAME

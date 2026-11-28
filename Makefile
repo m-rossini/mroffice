@@ -8,8 +8,8 @@
 
 .DEFAULT_GOAL := help
 
-RUNTIME ?= podman
-COMPOSE ?= podman compose
+RUNTIME ?= $(shell command -v podman >/dev/null 2>&1 && podman info >/dev/null 2>&1 && echo podman || (command -v docker >/dev/null 2>&1 && docker info >/dev/null 2>&1 && echo docker))
+COMPOSE ?= $(if $(RUNTIME),$(RUNTIME) compose)
 PROFILE ?= local
 ENV ?= dev
 HOST ?= local
