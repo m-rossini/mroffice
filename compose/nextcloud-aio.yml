@@ -42,6 +42,9 @@ services:
       - ${DATA_ROOT:-/srv/mroffice}/tls-proxy/Caddyfile:/etc/caddy/Caddyfile:ro
       - ${DATA_ROOT:-/srv/mroffice}/tls-proxy/data:/data
       - ${DATA_ROOT:-/srv/mroffice}/tls-proxy/config:/config
+      # Local CA (LAN https). dir mount: safe when empty, files only
+      # referenced by the LAN Caddyfile variant (written when certs exist).
+      - ${TLS_CERT_DIR:-./config/certs}:/certs:ro
 
 volumes:
   nextcloud_aio_mastercontainer:
