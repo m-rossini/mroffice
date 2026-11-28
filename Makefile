@@ -17,14 +17,6 @@ STACK ?= all
 DATA_ROOT ?= /srv/mroffice
 BACKUP_TARGET ?= /var/backups/mroffice
 FORCE ?= 0
-SERVICE ?=
-FILE ?=
-BACKUP ?=
-COMPOSE_PROJECT_NAME ?= mroffice
-
-export RUNTIME COMPOSE PROFILE ENV HOST STACK DATA_ROOT BACKUP_TARGET FORCE SERVICE FILE BACKUP COMPOSE_PROJECT_NAME
-
-.PHONY: help doctor init config up down restart ps status storage logs consume admin shell ai-up pull update backup restore smoke test lint deploy paperless-check integration-check clean dev
 
 -include .env
 -include config/.secrets.env
@@ -75,29 +67,9 @@ status: ps
 storage:
 	@bash scripts/storage.sh
 
-## logs: Follow logs [STACK=all|paperless|nextcloud SERVICE=...]
+## logs: Follow logs [SERVICE=...]
 logs:
 	@bash scripts/logs.sh $(SERVICE)
-
-## consume: Queue a file for Paperless import: make consume FILE=/path/to/doc.pdf
-consume:
-	@if [ -z "$(FILE)" ]; then echo "Usage: make consume FILE=/path/to/document.pdf"; exit 1; fi
-	@test -f "$(FILE)" || { echo "No such file: $(FILE)"; exit 1; }
-	@test -d "$(DATA_ROOT)/paperless/consume" || { echo "Consume dir missing: $(DATA_ROOT)/paperless/consume (run make init)"; exit 1; }
-	@cp "$(FILE)" "$(DATA_ROOT)/paperless/consume/"
-	@echo "Queued $(notdir $(FILE)) for import."
-
-## admin: Create the Paperless superuser (interactive)
-admin:
-	@COMPOSE_PROJECT_NAME="$(COMPOSE_PROJECT_NAME)" $(COMPOSE) -f compose/paperless.yml exec webserver python3 manage.py createsuperuser
-
-## shell: Open a shell inside the Paperless webserver container
-shell:
-	@COMPOSE_PROJECT_NAME="$(COMPOSE_PROJECT_NAME)" $(COMPOSE) -f compose/paperless.yml exec webserver bash
-
-## ai-up: Start Paperless + local LLM (ollama) for AI suggestions/chat
-ai-up:
-	@COMPOSE_PROFILES=ai STACK=paperless bash scripts/up.sh
 
 ## pull: Pull pinned images
 pull:
@@ -108,14 +80,14 @@ update: backup pull
 	@bash scripts/update.sh
 	@$(MAKE) smoke
 
-## backup: Backup stack(s) [STACK=all|nextcloud|paperless]
+## backup: Backup stack
 backup:
 	@bash scripts/backup.sh
 
-## restore: Restore from backup BACKUP=... [STACK=... FORCE=1]
+## restore: Restore from backup BACKUP=...
 restore:
 	@if [ -z "$(BACKUP)" ]; then echo "Error: BACKUP= required"; exit 1; fi
-	@BACKUP="$(BACKUP)" FORCE="$(FORCE)" STACK="$(STACK)" bash scripts/restore.sh
+	@bash scripts/restore.sh $(BACKUP)
 
 ## smoke: End-to-end checks
 smoke:
