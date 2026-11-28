@@ -3,6 +3,7 @@
 # - All persistent state under ${DATA_ROOT:-/srv/mroffice}/paperless/ (host-bound bind mounts, :Z for SELinux)
 # - Runtime-agnostic (podman/docker), unique container names (mroffice-*), pinned images via config/versions.env
 # - Services: webserver (Paperless UI :8000) + db (postgres) + broker (redis) + gotenberg (Office→PDF) + tika (text extract)
+#   + pgadmin (postgres admin UI :5050, auto-registers the paperless DB)
 # - Optional AI: ollama profile (COMPOSE_PROFILES=ai) for PAPERLESS_AI_* (native suggestions, chat, similar docs)
 #
 # Usage:
@@ -12,6 +13,7 @@
 #
 # Documents in: ${DATA_ROOT}/paperless/consume/  (or `make consume FILE=...`)
 # UI: http://localhost:${PAPERLESS_PORT:-8000}
+# DB admin: http://localhost:${PGADMIN_PORT:-5050} (pgadmin, see PGADMIN_DEFAULT_EMAIL + PGADMIN_PASSWORD)
 
 services:
   broker:
@@ -113,6 +115,29 @@ services:
     container_name: mroffice-paperless-tika
     restart: unless-stopped
 
+  pgadmin:
+    # Postgres admin UI for the paperless db. Auto-registers the db on first
+    # launch via servers.json (generated in scripts/up.sh, no password in git).
+    # Data lives in an ENGINE-MANAGED named volume (exception to the bind-mount
+    # rule, like the AIO volume): the pgadmin image runs as uid 5050 and a host
+    # bind would need root to chown; the volume inherits image ownership.
+    # Disposable state (servers re-import from servers.json, DB password re-typed once).
+    image: ${PAPERLESS_PGADMIN_IMAGE:-docker.io/dpage/pgadmin4:9}
+    container_name: mroffice-paperless-pgadmin
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "${PGADMIN_PORT:-5050}:80"
+    volumes:
+      - pgadmin-data:/var/lib/pgadmin
+      - ${DATA_ROOT:-/srv/mroffice}/paperless/pgadmin-servers.json:/pgadmin4/servers.json:ro
+    environment:
+      PGADMIN_DEFAULT_EMAIL: ${PGADMIN_DEFAULT_EMAIL:-admin@example.com}
+      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_PASSWORD:-pgadmin}
+      PGADMIN_CONFIG_SERVER_MODE: "True"
+
   ollama:
     # Optional local LLM for PAPERLESS_AI_*. Only started with COMPOSE_PROFILES=ai.
     # Keep port unpublished by default (internal to compose network); set OLLAMA_PORT to expose.
@@ -127,3 +152,8 @@ services:
       OLLAMA_KEEP_ALIVE: ${OLLAMA_KEEP_ALIVE:-5m}
     expose:
       - "11434"
+
+volumes:
+  pgadmin-data:
+    # Engine-managed per exception documented on the pgadmin service
+    # (uid 5050 without host root).

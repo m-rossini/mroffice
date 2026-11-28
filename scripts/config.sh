@@ -47,6 +47,8 @@ for d in "$DATA_ROOT/nextcloud/data" "$DATA_ROOT/nextcloud/config" \
          "$DATA_ROOT/paperless/consume" "$DATA_ROOT/paperless/media" \
          "$DATA_ROOT/paperless/data" "$DATA_ROOT/paperless/export" \
          "$DATA_ROOT/paperless/pgdata" "$DATA_ROOT/paperless/redisdata"; do
+    # NOTE: pgadmin data lives in an engine-managed named volume (see
+    # compose/paperless.yml), not a host dir — nothing to check here.
     if [ -d "$d" ]; then
         echo "✓ $d exists"
     else

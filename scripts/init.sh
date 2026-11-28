@@ -47,6 +47,13 @@ else
     echo "✓ config/.secrets.env already exists"
 fi
 
+# Migrate older secrets files: add keys introduced after first init.
+if ! grep -q "^PGADMIN_PASSWORD=" config/.secrets.env 2>/dev/null; then
+    echo "PGADMIN_PASSWORD=$(openssl rand -base64 32 | tr -d '=+/')" >> config/.secrets.env
+    chmod 600 config/.secrets.env
+    echo "✓ Added PGADMIN_PASSWORD to config/.secrets.env"
+fi
+
 # Create DATA_ROOT directories (host-bound bind mounts — never named volumes)
 echo ""
 echo "Creating directories under $DATA_ROOT..."
