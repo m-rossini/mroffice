@@ -1,17 +1,17 @@
 #!/usr/bin/env bash
 # mk-local-ca.sh — create a local CA + server cert for LAN-only https
 # (no more "connection is not private" on the LAN entry points).
-# Usage: bash scripts/mk-local-ca.sh [server-ip]   (default: 192.168.1.114)
+# Usage: bash scripts/nextcloud/mk-local-ca.sh [server-ip]   (default: 192.168.1.114)
 # Output (gitignored): config/certs/{ca.crt,ca.key,aio.crt,aio.key}
 # Trust: install ca.crt on every browsing machine (Windows: double-click →
 # Local Machine → Trusted Root Certification Authorities; Firefox: its own
 # store or set security.enterprise_roots.enabled=true).
 set -e
 IP="${1:-192.168.1.114}"
-CERTS_DIR="$(cd "$(dirname "$0")/../config/certs" 2>/dev/null && pwd)" || true
+CERTS_DIR="$(cd "$(dirname "$0")/../../config/certs" 2>/dev/null && pwd)" || true
 if [ -z "${CERTS_DIR:-}" ]; then
-    mkdir -p "$(dirname "$0")/../config/certs"
-    CERTS_DIR="$(cd "$(dirname "$0")/../config/certs" && pwd)"
+    mkdir -p "$(dirname "$0")/../../config/certs"
+    CERTS_DIR="$(cd "$(dirname "$0")/../../config/certs" && pwd)"
 fi
 chmod 700 "$CERTS_DIR"
 

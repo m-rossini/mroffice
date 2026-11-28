@@ -2,7 +2,7 @@
 # Integration check — Nextcloud <-> Paperless (local unified stack first, split-host still supported)
 
 set -e
-source "$(dirname "$0")/lib/runtime.sh" 2>/dev/null || true
+source "$(dirname "$0")/../lib/runtime.sh" 2>/dev/null || true
 [ -f ".env" ] && set -a && source .env && set +a
 restore_env
 

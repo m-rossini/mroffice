@@ -2,6 +2,7 @@
 # mroffice tests
 
 set -e
+shopt -s nullglob
 
 echo "=== mroffice tests ==="
 
@@ -9,8 +10,8 @@ echo "=== mroffice tests ==="
 make -n help >/dev/null && echo "✓ Makefile syntax OK"
 
 # Check scripts are executable/basically valid
-for s in scripts/*.sh; do
-    bash -n "$s" && echo "✓ $(basename $s) syntax OK" || exit 1
+for s in scripts/*.sh scripts/*/*.sh; do
+    bash -n "$s" && echo "✓ $s syntax OK" || exit 1
 done
 
 # Validate compose files parse (needs docker compose or podman compose)

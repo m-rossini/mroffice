@@ -2,12 +2,13 @@
 # lint
 
 set -e
+shopt -s nullglob
 echo "=== mroffice lint ==="
 
 # shellcheck
 if command -v shellcheck >/dev/null 2>&1; then
     echo "[shellcheck]"
-    for s in scripts/*.sh tests/*.sh; do
+    for s in scripts/*.sh scripts/*/*.sh tests/*.sh; do
         [ -f "$s" ] && shellcheck "$s" && echo "  ✓ $s"
     done
 else

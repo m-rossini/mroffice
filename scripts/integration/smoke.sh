@@ -3,7 +3,7 @@
 
 set -e
 set -o pipefail
-source "$(dirname "$0")/lib/runtime.sh" 2>/dev/null || true
+source "$(dirname "$0")/../lib/runtime.sh" 2>/dev/null || true
 [ -f ".env" ] && set -a && source .env && set +a
 restore_env
 [ -f "config/.secrets.env" ] && set -a && source config/.secrets.env && set +a
@@ -50,7 +50,7 @@ if [ "$STACK" = "paperless" ] || [ "$STACK" = "all" ]; then
 fi
 
 echo "[4/4] Integration..."
-bash scripts/integration_check.sh 2>&1 | tail -8
+bash "$(dirname "$0")/integration_check.sh" 2>&1 | tail -8
 
 if [ "$fail" != "0" ]; then
     echo ""

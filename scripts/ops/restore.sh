@@ -3,7 +3,7 @@
 # Usage: make restore BACKUP=/var/backups/mroffice/20261127-1200 [STACK=paperless]
 
 set -e
-source "$(dirname "$0")/lib/runtime.sh" 2>/dev/null || true
+source "$(dirname "$0")/../lib/runtime.sh" 2>/dev/null || true
 
 [ -f ".env" ] && set -a && source .env && set +a
 restore_env
