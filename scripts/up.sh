@@ -65,10 +65,24 @@ if [ "$STACK" = "paperless" ] || [ "$STACK" = "all" ]; then
     echo ""
     echo "--- Paperless-ngx (local unified stack) ---"
     if [ -f "compose/paperless.yml" ]; then
-        echo "Starting Paperless-ngx + gotenberg + tika (ollama only with COMPOSE_PROFILES=ai)..."
+        # pgAdmin auto-registers the paperless db on first launch via this file
+        # (no password stored in git: generated here under DATA_ROOT, 600).
+        _pgadmin_servers_json="${DATA_ROOT:-/srv/mroffice}/paperless/pgadmin-servers.json"
+        if [ ! -f "$_pgadmin_servers_json" ]; then
+            cat > "$_pgadmin_servers_json" <<EOF
+{"Servers": {"1": {"Name": "paperless", "Group": "Servers", "Host": "db", "Port": 5432, "MaintenanceDB": "postgres", "Username": "${POSTGRES_USER:-paperless}", "SSLMode": "prefer"}}}
+EOF
+            # World-readable on purpose: the pgadmin container runs as uid 5050
+            # and only needs to READ this file (no password inside by design;
+            # pgAdmin prompts for the DB password on first connect).
+            chmod 644 "$_pgadmin_servers_json"
+        fi
+        unset _pgadmin_servers_json
+        echo "Starting Paperless-ngx + gotenberg + tika + pgadmin (ollama only with COMPOSE_PROFILES=ai)..."
         paperless_compose up -d 2>&1 | tail -20
         echo ""
         echo "Paperless UI: http://localhost:${PAPERLESS_PORT:-8000}"
+        echo "DB admin (pgAdmin): http://localhost:${PGADMIN_PORT:-5050} (login: ${PGADMIN_DEFAULT_EMAIL:-admin@example.com})"
         echo "Feed documents: make consume FILE=/path/to/doc.pdf (watches ${DATA_ROOT:-/srv/mroffice}/paperless/consume/)"
         if [ "${PAPERLESS_AI_ENABLED:-0}" = "1" ]; then
             echo "AI enabled: ${PAPERLESS_AI_LLM_MODEL:-qwen3:8b} via ${PAPERLESS_AI_LLM_ENDPOINT:-http://ollama:11434}"
