@@ -2,6 +2,7 @@
 # mroffice smoke — end-to-end checks, STACK-aware. Fails loudly.
 
 set -e
+set -o pipefail
 source "$(dirname "$0")/lib/runtime.sh" 2>/dev/null || true
 [ -f ".env" ] && set -a && source .env && set +a
 restore_env

@@ -8,8 +8,8 @@
 
 .DEFAULT_GOAL := help
 
-RUNTIME ?= podman
-COMPOSE ?= podman compose
+RUNTIME ?= $(shell command -v podman >/dev/null 2>&1 && podman info >/dev/null 2>&1 && echo podman || (command -v docker >/dev/null 2>&1 && docker info >/dev/null 2>&1 && echo docker))
+COMPOSE ?= $(if $(RUNTIME),$(RUNTIME) compose)
 PROFILE ?= local
 ENV ?= dev
 HOST ?= local
@@ -33,10 +33,20 @@ export RUNTIME COMPOSE PROFILE ENV HOST STACK DATA_ROOT BACKUP_TARGET FORCE SERV
 help:
 	@echo "mroffice - reproducible, self-hosted office and document stack"
 	@echo ""
-	@echo "Variables (override with VAR=value):"
-	@echo "  RUNTIME=$(RUNTIME)  COMPOSE=$(COMPOSE)  PROFILE=$(PROFILE)"
-	@echo "  ENV=$(ENV)  HOST=$(HOST)  STACK=$(STACK)"
-	@echo "  DATA_ROOT=$(DATA_ROOT)  BACKUP_TARGET=$(BACKUP_TARGET)  FORCE=$(FORCE)"
+	@echo "Engine (auto-detected working daemon when unset; explicit value wins):"
+	@echo "  RUNTIME=$(RUNTIME) (podman|docker)"
+	@echo "  COMPOSE=$(COMPOSE) (compose provider, used where compose is invoked)"
+	@echo "Deployment (override with VAR=value, make arg, env, or .env):"
+	@echo "  PROFILE=$(PROFILE) (local|single-host|split-host)"
+	@echo "  ENV=$(ENV) (dev|prod)  HOST=$(HOST) (local|<ssh-target> for deploy)"
+	@echo "  STACK=$(STACK) (all|nextcloud|paperless)"
+	@echo "  DATA_ROOT=$(DATA_ROOT) (host root for bind mounts, must be outside repo)"
+	@echo "  BACKUP_TARGET=$(BACKUP_TARGET) (path or restic/S3 destination)"
+	@echo "Per-invocation:"
+	@echo "  FORCE=$(FORCE) (1 = confirm destructive: clean)"
+	@echo "  SERVICE=$(SERVICE) (logs filter)  FILE=$(FILE) (consume input path)"
+	@echo "  BACKUP=$(BACKUP) (restore source)"
+	@echo "  COMPOSE_PROJECT_NAME=$(COMPOSE_PROJECT_NAME) (compose project namespace)"
 	@echo ""
 	@echo "Targets:"
 	@grep -E '^## ' $(MAKEFILE_LIST) | sed -e 's/^## //' | sort
