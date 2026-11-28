@@ -3,7 +3,7 @@
 
 set -e
 set -o pipefail
-source "$(dirname "$0")/lib/runtime.sh" 2>/dev/null || true
+source "$(dirname "$0")/../lib/runtime.sh" 2>/dev/null || true
 
 [ -f ".env" ] && set -a && source .env && set +a
 restore_env
@@ -54,7 +54,7 @@ if [ "$STACK" = "nextcloud" ] || [ "$STACK" = "all" ]; then
         # takes effect; Caddy picks it up via `caddy reload` below.
         _tls_dir="${DATA_ROOT:-/srv/mroffice}/tls-proxy"
         mkdir -p "$_tls_dir/data" "$_tls_dir/config"
-        export TLS_CERT_DIR="$(cd "$(dirname "$0")/../config/certs" 2>/dev/null && pwd || echo "$(pwd)/config/certs")"
+        export TLS_CERT_DIR="$(cd "$(dirname "$0")/../../config/certs" 2>/dev/null && pwd || echo "$(pwd)/config/certs")"
         _tls_sum_before="$(sha256sum "$_tls_dir/Caddyfile" 2>/dev/null | cut -d' ' -f1)"
         if [ -n "${NEXTCLOUD_FQDN:-}" ]; then
             # Public mode: automatic Let's Encrypt for the domain.
@@ -74,8 +74,8 @@ EOF
             # LAN mode: local CA + fixed cert, no warnings once ca.crt is
             # trusted on the browsing machine. Generate on first use.
             if [ ! -f "$TLS_CERT_DIR/aio.crt" ]; then
-                bash "$(dirname "$0")/mk-local-ca.sh" "${TLS_LAN_IP:-192.168.1.114}"
-                export TLS_CERT_DIR="$(cd "$(dirname "$0")/../config/certs" && pwd)"
+                bash "$(dirname "$0")/../nextcloud/mk-local-ca.sh" "${TLS_LAN_IP:-192.168.1.114}"
+                export TLS_CERT_DIR="$(cd "$(dirname "$0")/../../config/certs" && pwd)"
             fi
             _lan_ip="${TLS_LAN_IP:-192.168.1.114}"
             _lan_port="${TLS_LAN_PORT:-8443}"

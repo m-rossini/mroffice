@@ -2,7 +2,7 @@
 # mroffice doctor
 
 set -e
-source "$(dirname "$0")/lib/runtime.sh" 2>/dev/null || true
+source "$(dirname "$0")/../lib/runtime.sh" 2>/dev/null || true
 
 echo "=== mroffice doctor ==="
 echo "Date: $(date)"

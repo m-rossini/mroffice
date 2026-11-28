@@ -2,7 +2,7 @@
 # mroffice pull — pull pinned images for the selected STACK
 
 set -e
-source "$(dirname "$0")/lib/runtime.sh" 2>/dev/null || true
+source "$(dirname "$0")/../lib/runtime.sh" 2>/dev/null || true
 
 [ -f ".env" ] && set -a && source .env && set +a
 restore_env

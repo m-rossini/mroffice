@@ -2,7 +2,7 @@
 # mroffice down — stop containers, never delete DATA_ROOT
 
 set -e
-source "$(dirname "$0")/lib/runtime.sh" 2>/dev/null || true
+source "$(dirname "$0")/../lib/runtime.sh" 2>/dev/null || true
 
 [ -f ".env" ] && set -a && source .env && set +a
 restore_env

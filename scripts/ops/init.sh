@@ -2,7 +2,7 @@
 # mroffice init
 
 set -e
-source "$(dirname "$0")/lib/runtime.sh" 2>/dev/null || true
+source "$(dirname "$0")/../lib/runtime.sh" 2>/dev/null || true
 
 # Get DATA_ROOT from env or default
 DATA_ROOT="${DATA_ROOT:-/srv/mroffice}"

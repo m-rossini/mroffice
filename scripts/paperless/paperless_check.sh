@@ -3,7 +3,7 @@
 # Prefers PAPERLESS_URL from .env, falls back to localhost.
 
 set -e
-source "$(dirname "$0")/lib/runtime.sh" 2>/dev/null || true
+source "$(dirname "$0")/../lib/runtime.sh" 2>/dev/null || true
 [ -f ".env" ] && set -a && source .env && set +a
 restore_env
 [ -f "config/.secrets.env" ] && set -a && source config/.secrets.env && set +a
