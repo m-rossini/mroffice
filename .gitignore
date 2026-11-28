@@ -1,5 +1,6 @@
 .env
 config/.secrets.env
+config/certs/
 *.log
 *.swp
 .DS_Store

@@ -54,8 +54,10 @@ if [ "$STACK" = "nextcloud" ] || [ "$STACK" = "all" ]; then
         # takes effect; Caddy picks it up via `caddy reload` below.
         _tls_dir="${DATA_ROOT:-/srv/mroffice}/tls-proxy"
         mkdir -p "$_tls_dir/data" "$_tls_dir/config"
+        export TLS_CERT_DIR="$(cd "$(dirname "$0")/../config/certs" 2>/dev/null && pwd || echo "$(pwd)/config/certs")"
         _tls_sum_before="$(sha256sum "$_tls_dir/Caddyfile" 2>/dev/null | cut -d' ' -f1)"
         if [ -n "${NEXTCLOUD_FQDN:-}" ]; then
+            # Public mode: automatic Let's Encrypt for the domain.
             cat > "$_tls_dir/Caddyfile" <<EOF
 {
 	admin off
@@ -69,7 +71,39 @@ ${NEXTCLOUD_FQDN} {
 }
 EOF
         else
-            printf '{\n\tadmin off\n}\n# NEXTCLOUD_FQDN unset — set it in .env and re-run make up for public https.\n' > "$_tls_dir/Caddyfile"
+            # LAN mode: local CA + fixed cert, no warnings once ca.crt is
+            # trusted on the browsing machine. Generate on first use.
+            if [ ! -f "$TLS_CERT_DIR/aio.crt" ]; then
+                bash "$(dirname "$0")/mk-local-ca.sh" "${TLS_LAN_IP:-192.168.1.114}"
+                export TLS_CERT_DIR="$(cd "$(dirname "$0")/../config/certs" && pwd)"
+            fi
+            _lan_ip="${TLS_LAN_IP:-192.168.1.114}"
+            _lan_port="${TLS_LAN_PORT:-8443}"
+            # default_sni: browsers omit SNI for literal-IP URLs (RFC 6066);
+            # without it Caddy aborts the handshake and the warning persists.
+            cat > "$_tls_dir/Caddyfile" <<EOF
+{
+	admin off
+	default_sni ${_lan_ip}
+}
+https://${_lan_ip}:${_lan_port} {
+	tls /certs/aio.crt /certs/aio.key
+	reverse_proxy https://127.0.0.1:${AIO_PORT:-8080} {
+		transport http {
+			tls_insecure_skip_verify
+		}
+	}
+}
+https://localhost:${_lan_port} {
+	tls /certs/aio.crt /certs/aio.key
+	reverse_proxy https://127.0.0.1:${AIO_PORT:-8080} {
+		transport http {
+			tls_insecure_skip_verify
+		}
+	}
+}
+EOF
+            unset _lan_ip _lan_port
         fi
         unset _tls_dir
         echo "Starting Nextcloud AIO mastercontainer + TLS proxy..."
@@ -87,7 +121,7 @@ EOF
         if [ -n "${NEXTCLOUD_FQDN:-}" ]; then
             echo "  Public Nextcloud: https://${NEXTCLOUD_FQDN} (valid cert once DNS + ports 80/443 are live)"
         else
-            echo "  Public Nextcloud: not configured (set NEXTCLOUD_FQDN in .env)"
+            echo "  LAN AIO (no cert warning once config/certs/ca.crt is trusted): https://${TLS_LAN_IP:-192.168.1.114}:${TLS_LAN_PORT:-8443}"
         fi
         echo ""
         echo "Complete AIO setup in browser, then configure Collabora through AIO interface."
