@@ -6,6 +6,9 @@
 #   ops.mk = lifecycle, storage, backup/restore, deploy
 #   integration.mk = smoke/integration checks, test, lint
 
+# Shared cross-project port allocation (sibling workspace hub).
+-include ../workspace/ports.mk
+
 -include make/runtime.mk
 -include make/nextcloud.mk
 -include make/paperless.mk

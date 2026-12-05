@@ -4,9 +4,11 @@
 # surface. Effective values equal the compose :- fallbacks; explicit settings
 # (make arg, env, .env) always win via ?=.
 
-AIO_PORT ?= 8080
+# Host ports come from the workspace port registry so sibling projects never
+# clash; fall back to the historical values when the registry is absent.
+AIO_PORT ?= $(or $(MROFFICE_PORT_NEXTCLOUD),8080)
 # AIO apache host port (moved off 443: the Caddy TLS proxy owns 80/443).
-APACHE_PORT ?= 11000
+APACHE_PORT ?= $(or $(MROFFICE_PORT_NEXTCLOUD_APACHE),11000)
 APACHE_IP_BINDING ?= 0.0.0.0
 NEXTCLOUD_ADMIN_USER ?= admin
 NEXTCLOUD_DATADIR ?= ${DATA_ROOT}/nextcloud/data
